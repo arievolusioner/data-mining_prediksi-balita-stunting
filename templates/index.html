@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediksi Stunting Balita</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+        }
+        
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            border: none;
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            padding: 20px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        
+        .btn-primary:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+            transition: all 0.3s;
+        }
+        
+        .result-value {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+        
+        .loading {
+            display: none;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .result-value {
+                font-size: 2.5rem;
+            }
+            
+            .card-header h3 {
+                font-size: 1.5rem;
+            }
+            
+            body {
+                padding: 10px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .result-value {
+                font-size: 2rem;
+            }
+            
+            .card-header h3 {
+                font-size: 1.2rem;
+            }
+            
+            .card-header small {
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 900px;">
+        <!-- Header -->
+        <div class="card">
+            <div class="card-header text-center">
+                <h3 class="mb-0">🩺 Prediksi Stunting Balita</h3>
+                <small>Deteksi Dini dengan Machine Learning</small>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <!-- Form Input -->
+            <div class="col-lg-6 col-md-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="mb-3">📝 Input Data</h5>
+                        
+                        <form id="predictionForm">
+                            <!-- Umur -->
+                            <div class="mb-3">
+                                <label class="form-label">Umur (bulan)</label>
+                                <input type="number" class="form-control" name="umur" 
+                                       min="0" max="60" required placeholder="0-60 bulan">
+                                <small class="text-muted">Usia balita 0-60 bulan</small>
+                            </div>
+
+                            <!-- Jenis Kelamin -->
+                            <div class="mb-3">
+                                <label class="form-label">Jenis Kelamin</label>
+                                <select class="form-select" name="jenis_kelamin" required>
+                                    <option value="">Pilih jenis kelamin...</option>
+                                    <option value="0">Laki-laki</option>
+                                    <option value="1">Perempuan</option>
+                                </select>
+                            </div>
+
+                            <!-- Status Gizi -->
+                            <div class="mb-3">
+                                <label class="form-label">Status Gizi</label>
+                                <select class="form-select" name="status_gizi" required>
+                                    <option value="">Pilih status gizi...</option>
+                                    <option value="0">Normal</option>
+                                    <option value="1">Sangat Pendek</option>
+                                    <option value="2">Pendek</option>
+                                    <option value="3">Tinggi</option>
+                                </select>
+                                <small class="text-muted">Berdasarkan standar WHO</small>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    🔍 Prediksi Sekarang
+                                </button>
+                            </div>
+
+                            <!-- Loading -->
+                            <div class="loading text-center mt-3">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2 text-primary fw-bold">Memproses...</p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Info Card (hanya tampil di mobile saat tidak ada hasil) -->
+                <div class="card d-lg-none" id="infoMobile">
+                    <div class="card-body">
+                        <small class="text-muted">
+                            💡 <strong>Catatan:</strong> Hasil prediksi bersifat estimasi. 
+                            Konsultasikan dengan tenaga kesehatan untuk diagnosis.
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result Section -->
+            <div class="col-lg-6 col-md-12">
+                <div id="resultSection" style="display: none;">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="text-center mb-3">📊 Hasil Prediksi</h5>
+                            
+                            <!-- Tinggi Badan -->
+                            <div class="text-center mb-4">
+                                <div class="result-value" id="tinggiPrediksi">-</div>
+                                <p class="text-muted mb-0">centimeter (cm)</p>
+                            </div>
+
+                            <!-- Status Alert -->
+                            <div class="alert" id="statusAlert" role="alert">
+                                <h6 class="mb-1" id="statusLabel">-</h6>
+                                <p class="mb-0 small" id="statusDesc">-</p>
+                            </div>
+
+                            <!-- Detail Input -->
+                            <div class="card bg-light mb-3">
+                                <div class="card-body py-3">
+                                    <small class="text-muted d-block mb-2"><strong>Detail Input:</strong></small>
+                                    <div class="row g-2 small">
+                                        <div class="col-4">
+                                            <div class="text-muted">Umur</div>
+                                            <strong id="detailUmur">-</strong>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="text-muted">Gender</div>
+                                            <strong id="detailGender">-</strong>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="text-muted">Status</div>
+                                            <strong id="detailStatus">-</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Rekomendasi -->
+                            <div class="mb-3">
+                                <small class="text-muted d-block mb-2"><strong>📋 Rekomendasi:</strong></small>
+                                <div id="recommendationList" class="small"></div>
+                            </div>
+
+                            <!-- Reset Button -->
+                            <div class="d-grid">
+                                <button class="btn btn-outline-primary" onclick="resetForm()">
+                                    🔄 Hitung Ulang
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Placeholder Info (Desktop) -->
+                <div class="card d-none d-lg-block" id="placeholderInfo">
+                    <div class="card-body text-center py-5">
+                        <div class="text-muted mb-3" style="font-size: 3rem;">📊</div>
+                        <h6 class="text-muted">Hasil Prediksi</h6>
+                        <p class="small text-muted mb-0">
+                            Isi form di sebelah kiri untuk<br>melihat hasil prediksi
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Form Submission
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Show loading
+            document.querySelector('.loading').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+            
+            // Hide placeholder dan info mobile
+            const placeholder = document.getElementById('placeholderInfo');
+            const infoMobile = document.getElementById('infoMobile');
+            if (placeholder) placeholder.style.display = 'none';
+            if (infoMobile) infoMobile.style.display = 'none';
+            
+            const formData = new FormData(this);
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                // Hide loading
+                document.querySelector('.loading').style.display = 'none';
+                
+                if (result.success) {
+                    // Show result
+                    document.getElementById('resultSection').style.display = 'block';
+                    
+                    // Update values
+                    document.getElementById('tinggiPrediksi').textContent = result.prediksi.tinggi_badan;
+                    document.getElementById('statusLabel').textContent = result.prediksi.icon + ' ' + result.prediksi.kategori;
+                    document.getElementById('statusDesc').textContent = result.prediksi.deskripsi;
+                    document.getElementById('statusAlert').className = 'alert alert-' + result.prediksi.color;
+                    
+                    // Update detail
+                    document.getElementById('detailUmur').textContent = result.input.umur + ' bln';
+                    document.getElementById('detailGender').textContent = result.input.jenis_kelamin;
+                    document.getElementById('detailStatus').textContent = result.input.status_gizi;
+                    
+                    // Update recommendations
+                    const recList = document.getElementById('recommendationList');
+                    recList.innerHTML = '';
+                    result.rekomendasi.forEach(rec => {
+                        recList.innerHTML += `<div class="mb-1">✓ ${rec}</div>`;
+                    });
+                    
+                    // Scroll to result on mobile
+                    if (window.innerWidth < 992) {
+                        document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                } else {
+                    alert('Error: ' + result.error);
+                    if (placeholder) placeholder.style.display = 'block';
+                    if (infoMobile) infoMobile.style.display = 'block';
+                }
+            } catch (error) {
+                document.querySelector('.loading').style.display = 'none';
+                alert('Terjadi kesalahan: ' + error.message);
+                if (placeholder) placeholder.style.display = 'block';
+                if (infoMobile) infoMobile.style.display = 'block';
+            }
+        });
+        
+        // Reset Form
+        function resetForm() {
+            document.getElementById('predictionForm').reset();
+            document.getElementById('resultSection').style.display = 'none';
+            
+            const placeholder = document.getElementById('placeholderInfo');
+            const infoMobile = document.getElementById('infoMobile');
+            if (placeholder) placeholder.style.display = 'block';
+            if (infoMobile) infoMobile.style.display = 'block';
+            
+            // Scroll to top on mobile
+            if (window.innerWidth < 992) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+    </script>
+</body>
+</html>
